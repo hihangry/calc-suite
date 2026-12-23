@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T13:12:00Z",
+  "title": "Design System: CalcSuite",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-primary": {
+        "role": "primary",
+        "displayName": "Cobalt Primary",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "#172554",
+          "#1e3a8a",
+          "#1e40af",
+          "#1d4ed8",
+          "#2563eb",
+          "#3b82f6",
+          "#93c5fd",
+          "#eff6ff"
+        ]
+      },
+      "slate-canvas": {
+        "role": "neutral",
+        "displayName": "Slate Canvas",
+        "canonical": "#f8fafc",
+        "tonalRamp": [
+          "#0b0f17",
+          "#0f172a",
+          "#1e293b",
+          "#334155",
+          "#64748b",
+          "#cbd5e1",
+          "#e2e8f0",
+          "#f8fafc"
+        ]
+      },
+      "profit-emerald": {
+        "role": "semantic",
+        "displayName": "Profit Emerald",
+        "canonical": "#059669",
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#065f46",
+          "#047857",
+          "#059669",
+          "#10b981",
+          "#6ee7b7",
+          "#ecfdf5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Figure",
+        "purpose": "Single headline decision number inside HeroLedger."
+      },
+      "headline": {
+        "displayName": "Document Headline",
+        "purpose": "Module and active step headings."
+      },
+      "title": {
+        "displayName": "Section Title",
+        "purpose": "Card and table section headers."
+      },
+      "body": {
+        "displayName": "Body & Table",
+        "purpose": "Form controls, table cells, and subtitles."
+      },
+      "label": {
+        "displayName": "Field Label",
+        "purpose": "Input labels, hints, and compact toolbar controls."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ledger-lift",
+        "value": "0 1px 2px rgba(15, 23, 42, 0.05)",
+        "purpose": "Subtle elevation on HeroLedger and Scratchpad sheets."
+      },
+      {
+        "name": "popover-float",
+        "value": "0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.1)",
+        "purpose": "Overflow menus and mobile slide-over drawer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-shift",
+        "value": "150ms ease",
+        "purpose": "Theme toggle, hover, and focus transitions."
+      },
+      {
+        "name": "thumb-press",
+        "value": "120ms ease",
+        "purpose": "RangeSlider thumb hover scale feedback."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action trigger for adding items, exporting PDF, or advancing workflow.",
+      "html": "<button class=\"ds-btn-primary\">Add service</button>",
+      "css": ".ds-btn-primary { font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; background: #2563eb; color: #ffffff; border: 1px solid #2563eb; border-radius: 8px; padding: 8px 14px; cursor: pointer; transition: background 150ms ease; } .ds-btn-primary:hover { background: #1d4ed8; } .ds-btn-primary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet utility action for templates, copy actions, and secondary navigation.",
+      "html": "<button class=\"ds-btn-secondary\">Copy price list</button>",
+      "css": ".ds-btn-secondary { font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 500; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 14px; cursor: pointer; transition: background 150ms ease; } .ds-btn-secondary:hover { background: #f1f5f9; } .ds-btn-secondary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }"
+    },
+    {
+      "name": "Numeric Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Recessed tabular-numeral input with unit prefix.",
+      "html": "<div class=\"ds-input-wrap\"><span class=\"ds-prefix\">₱</span><input class=\"ds-input\" value=\"15400\" /></div>",
+      "css": ".ds-input-wrap { display: inline-flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; padding: 0 10px; } .ds-input-wrap:focus-within { border-color: #2563eb; background: #ffffff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); } .ds-prefix { font-size: 14px; color: #64748b; margin-right: 6px; } .ds-input { border: none; background: transparent; padding: 8px 0; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 14px; color: #0f172a; outline: none; }"
+    },
+    {
+      "name": "HeroLedger",
+      "kind": "card",
+      "refersTo": "ledger-panel",
+      "description": "Sticky right-hand summary ledger pairing one display figure with hairline breakdown rows.",
+      "html": "<div class=\"ds-ledger\"><div class=\"ds-lbl\">Recommended price</div><div class=\"ds-val\">₱15,400</div><div class=\"ds-sub\">+₱5,390 net profit (35.0% margin)</div><div class=\"ds-row\"><span>Direct recipe cost</span><strong>₱8,820</strong></div><div class=\"ds-row\"><span>Allocated monthly bills</span><strong>₱1,190</strong></div></div>",
+      "css": ".ds-ledger { font-family: Inter, system-ui, sans-serif; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); max-width: 340px; } .ds-lbl { font-size: 12px; color: #64748b; font-weight: 500; } .ds-val { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 32px; font-weight: 600; color: #0f172a; margin-top: 6px; letter-spacing: -0.025em; } .ds-sub { font-size: 12px; font-weight: 500; color: #059669; margin: 4px 0 16px; } .ds-row { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #e2e8f0; font-size: 13px; color: #475569; } .ds-row strong { font-family: 'JetBrains Mono', monospace; color: #0f172a; }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "button-secondary",
+      "description": "Active left-rail module navigation item with cobalt tint.",
+      "html": "<div class=\"ds-nav-active\">Service Pricing</div>",
+      "css": ".ds-nav-active { font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; background: #eff6ff; color: #1d4ed8; border-radius: 8px; padding: 8px 12px; max-width: 220px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Ledger",
+    "overview": "CalcSuite is designed as a quiet, document-like financial workbench calibrated to the clarity and inline-editing ease of Notion and Coda. Rather than stacking repetitive monochrome stat boxes and multi-layered horizontal tab bars, every module pairs a clean input workspace on the left with a sticky live-summary ledger on the right so operators see the consequence of every number the moment they change it.",
+    "keyCharacteristics": [
+      "Persistent 256px left navigation rail on desktop with contextual nested sub-steps and a clean slide-over drawer on mobile",
+      "Responsive two-column split-view calculators pairing direct-manipulation sliders and inline tables with one sticky HeroLedger",
+      "Single-accent cobalt primary language reserved strictly for active navigation, primary actions, and focus rings",
+      "Global tabular numerals (font-variant-numeric: tabular-nums) across all numeric inputs, tables, and live totals"
+    ],
+    "rules": [
+      {
+        "name": "The One-Hero-Figure Rule",
+        "body": "Every calculator view surfaces one display-scale decision number in the sticky HeroLedger and demotes all supporting numbers to compact hairline key–value rows.",
+        "section": "colors"
+      },
+      {
+        "name": "The Accent Discipline Rule",
+        "body": "Cobalt appears only on primary actions, active navigation/selection states, focus rings, and slider controls—never as decorative card fills.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do pair editable calculator inputs on the left with a sticky HeroLedger on the right on desktop (xl:grid-cols-[1fr_360px]).",
+      "Do enforce font-mono-nums (JetBrains Mono + tabular-nums) on every numeric input, table column, and summary figure.",
+      "Do preserve @media print clarity on .print-sheet in Quote Builder by hiding .no-print, header, and aside.",
+      "Do keep dark mode token-driven via :root and html.dark CSS custom properties in src/index.css."
+    ],
+    "donts": [
+      "Don't stack 4 equal-weight StatCard boxes when one primary decision figure should lead the view.",
+      "Don't nest bordered cards inside bordered cards; use hairline dividers (divide-y divide-[var(--border-subtle)]) inside a single document card instead.",
+      "Don't add extra horizontal tab bars on desktop for sub-steps that already live in the left sidebar rail.",
+      "Don't use cobalt primary fills for inactive controls or decorative badges."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "1d4330b9a8969da92fb74fc6e48554debcdc97ba1c9f38810f35ee9489434f7e"
+  }
+}

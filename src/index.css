@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+    --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --bg-canvas: #f7f8f9;
+    --bg-surface: #ffffff;
+    --bg-subtle: #eaeef2;
+    --bg-rail: #f1f3f5;
+    --border-subtle: #e2e6eb;
+    --border-strong: #cbd2da;
+
+    --ink-primary: #0b0d10;
+    --ink-secondary: #424a53;
+    --ink-muted: #6e7781;
+
+    --accent: #059669;
+    --accent-hover: #047857;
+    --accent-soft: #ecfdf5;
+    --accent-ink: #047857;
+
+    --positive: #059669;
+    --negative: #dc2626;
+    --warning: #d97706;
+
+    --grid-dot: rgba(11, 13, 16, 0.08);
+    --ambient-glow:
+      radial-gradient(900px circle at 85% -10%, rgba(16, 185, 129, 0.09), transparent 58%),
+      radial-gradient(700px circle at 10% 100%, rgba(15, 23, 42, 0.04), transparent 55%);
+  }
+
+  html {
+    font-size: 17px;
+  }
+
+  html.text-large {
+    font-size: 20px;
+  }
+
+  html.dark {
+    color-scheme: dark;
+
+    --bg-canvas: #090a0c;
+    --bg-surface: #111317;
+    --bg-subtle: #1a1d24;
+    --bg-rail: #0d0f12;
+    --border-subtle: #1f242d;
+    --border-strong: #2e3542;
+
+    --ink-primary: #f5f7fa;
+    --ink-secondary: #b4bcc8;
+    --ink-muted: #7c8594;
+
+    --accent: #10b981;
+    --accent-hover: #34d399;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent-ink: #34d399;
+
+    --positive: #34d399;
+    --negative: #f87171;
+    --warning: #fbbf24;
+
+    --grid-dot: rgba(245, 247, 250, 0.075);
+    --ambient-glow:
+      radial-gradient(920px circle at 85% -10%, rgba(16, 185, 129, 0.14), transparent 58%),
+      radial-gradient(720px circle at 12% 105%, rgba(59, 130, 246, 0.06), transparent 55%);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    transition: background-color 150ms ease, color 150ms ease;
+    caret-color: var(--accent);
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    opacity: 0.45;
+  }
+
+  input[type="range"].cs-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--border-subtle);
+    cursor: pointer;
+  }
+
+  input[type="range"].cs-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 2px solid var(--bg-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 120ms ease;
+  }
+
+  input[type="range"].cs-range::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+  }
+
+  input[type="range"].cs-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 2px solid var(--bg-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.studio-canvas {
+  background-color: var(--bg-canvas);
+  background-image:
+    var(--ambient-glow),
+    radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+  background-position: 0 0, 0 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print,
+  header,
+  aside {
+    display: none !important;
+  }
+  body,
+  .studio-canvas {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0b0d10 !important;
+  }
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0b0d10 !important;
+  }
+}
