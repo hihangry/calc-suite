@@ -164,7 +164,7 @@ export function WhatIfSimulator({ summary, currency }: WhatIfSimulatorProps) {
     billsDeltaPct !== 0;
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Header + Health Gauge */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -205,7 +205,7 @@ export function WhatIfSimulator({ summary, currency }: WhatIfSimulatorProps) {
       {/* Sliders + Interactive SVG Chart */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Controls */}
-        <Card className="space-y-4 p-5 lg:col-span-5">
+        <Card className="min-w-0 space-y-4 p-5 lg:col-span-5">
           <SliderControl
             label="Price adjustment"
             valueLabel={`${priceDeltaPct > 0 ? "+" : ""}${priceDeltaPct}%`}
@@ -245,7 +245,7 @@ export function WhatIfSimulator({ summary, currency }: WhatIfSimulatorProps) {
         </Card>
 
         {/* SVG Break-Even Chart */}
-        <Card className="flex flex-col justify-between p-5 lg:col-span-7">
+        <Card className="flex min-w-0 flex-col justify-between p-5 lg:col-span-7">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Break-even curve

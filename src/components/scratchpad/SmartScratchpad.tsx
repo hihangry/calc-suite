@@ -1,5 +1,15 @@
-import { BookOpen, Check, ChevronDown, ChevronUp, Copy, Eraser } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Eraser,
+  Plus,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { DEFAULT_USD_RATES, type ExchangeRates } from "../../lib/currency";
 import {
@@ -24,12 +34,138 @@ export function SmartScratchpad({
   const [copiedLine, setCopiedLine] = useState<number | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [clearedBackup, setClearedBackup] = useState<string | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+  const mobileInputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const lines = useMemo(
     () => evaluateScratchpad(text, currency, rates),
     [text, currency, rates]
   );
+  const rawLines = useMemo(() => text.split(/\r?\n/), [text]);
   const lineCount = Math.max(14, lines.length + 2);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current !== null) {
+        window.clearTimeout(undoTimerRef.current);
+      }
+    };
+  }, []);
+
+  const dismissUndoToast = () => {
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setClearedBackup(null);
+  };
+
+  const handleClear = () => {
+    if (!text.trim()) {
+      setText("");
+      return;
+    }
+    setClearedBackup(text);
+    setText("");
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+    }
+    undoTimerRef.current = window.setTimeout(() => {
+      setClearedBackup(null);
+      undoTimerRef.current = null;
+    }, 8000);
+  };
+
+  const handleUndoClear = () => {
+    if (clearedBackup !== null) {
+      setText(clearedBackup);
+      dismissUndoToast();
+    }
+  };
+
+  const updateLineAt = (index: number, value: string) => {
+    const next = [...rawLines];
+    next[index] = value;
+    setText(next.join("\n"));
+  };
+
+  const handleMobileKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    index: number
+  ) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const input = e.currentTarget;
+      const start = input.selectionStart ?? rawLines[index].length;
+      const end = input.selectionEnd ?? start;
+      const before = rawLines[index].slice(0, start);
+      const after = rawLines[index].slice(end);
+      const next = [...rawLines];
+      next.splice(index, 1, before, after);
+      setText(next.join("\n"));
+      requestAnimationFrame(() => {
+        const nextEl = mobileInputRefs.current[index + 1];
+        if (nextEl) {
+          nextEl.focus();
+          nextEl.setSelectionRange(0, 0);
+        }
+      });
+    } else if (
+      e.key === "Backspace" &&
+      rawLines[index] === "" &&
+      rawLines.length > 1 &&
+      index > 0
+    ) {
+      e.preventDefault();
+      const prevLen = rawLines[index - 1].length;
+      const next = [...rawLines];
+      next.splice(index, 1);
+      setText(next.join("\n"));
+      requestAnimationFrame(() => {
+        const prevEl = mobileInputRefs.current[index - 1];
+        if (prevEl) {
+          prevEl.focus();
+          prevEl.setSelectionRange(prevLen, prevLen);
+        }
+      });
+    } else if (e.key === "ArrowUp" && index > 0) {
+      e.preventDefault();
+      mobileInputRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowDown" && index < rawLines.length - 1) {
+      e.preventDefault();
+      mobileInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleMobilePaste = (
+    e: React.ClipboardEvent<HTMLInputElement>,
+    index: number
+  ) => {
+    const pasted = e.clipboardData.getData("text");
+    if (!pasted.includes("\n")) return;
+    e.preventDefault();
+    const input = e.currentTarget;
+    const start = input.selectionStart ?? rawLines[index].length;
+    const end = input.selectionEnd ?? start;
+    const before = rawLines[index].slice(0, start);
+    const after = rawLines[index].slice(end);
+    const pastedLines = pasted.split(/\r?\n/);
+    pastedLines[0] = before + pastedLines[0];
+    pastedLines[pastedLines.length - 1] =
+      pastedLines[pastedLines.length - 1] + after;
+    const next = [...rawLines];
+    next.splice(index, 1, ...pastedLines);
+    setText(next.join("\n"));
+  };
+
+  const addMobileLine = () => {
+    const next = [...rawLines, ""];
+    setText(next.join("\n"));
+    requestAnimationFrame(() => {
+      mobileInputRefs.current[next.length - 1]?.focus();
+    });
+  };
 
   const copyLineValue = async (lineNum: number, val: string) => {
     try {
@@ -67,7 +203,7 @@ export function SmartScratchpad({
             Smart Scratchpad
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Type plain-English notes, variables, percentages, and currency conversions—answers update live on the right.
+            Type plain-English notes, variables, percentages, and currency conversions—answers update live beside each line.
           </p>
         </div>
 
@@ -86,14 +222,46 @@ export function SmartScratchpad({
           </button>
           <button
             type="button"
-            onClick={() => setText("")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--negative)]"
+            onClick={handleClear}
+            disabled={!text.trim()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--negative)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Eraser className="h-3.5 w-3.5" />
             Clear
           </button>
         </div>
       </div>
+
+      {/* Undo Clear Toast */}
+      {clearedBackup !== null && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs shadow-xs"
+        >
+          <span className="text-[var(--ink-secondary)]">
+            Scratchpad cleared.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleUndoClear}
+              className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2.5 py-1 font-semibold text-[var(--accent-ink)] transition-colors hover:opacity-90"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Undo
+            </button>
+            <button
+              type="button"
+              onClick={dismissUndoToast}
+              aria-label="Dismiss notification"
+              className="rounded-md p-1 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Presets Strip */}
       <div className="flex flex-wrap items-center gap-2">
@@ -102,7 +270,10 @@ export function SmartScratchpad({
           <button
             key={preset.id}
             type="button"
-            onClick={() => setText(preset.content)}
+            onClick={() => {
+              dismissUndoToast();
+              setText(preset.content);
+            }}
             className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
           >
             {preset.label}
@@ -110,9 +281,79 @@ export function SmartScratchpad({
         ))}
       </div>
 
-      {/* Split Document Sheet + Live Answer Gutter */}
+      {/* Responsive Sheet: Paired inline rows on mobile (< md), Split sheet + gutter on desktop (md+) */}
       <Card className="overflow-hidden shadow-xs">
-        <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] sm:grid-cols-[1fr_240px] sm:divide-x sm:divide-y-0">
+        {/* Mobile (< md): Row-by-row paired input + inline live answer */}
+        <div className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-surface)] md:hidden">
+          {lines.map((line, index) => (
+            <div key={line.lineNumber} className="px-3.5 py-2">
+              <div className="flex items-center gap-2">
+                <input
+                  ref={(el) => {
+                    mobileInputRefs.current[index] = el;
+                  }}
+                  type="text"
+                  value={rawLines[index] ?? ""}
+                  onChange={(e) => updateLineAt(index, e.target.value)}
+                  onKeyDown={(e) => handleMobileKeyDown(e, index)}
+                  onPaste={(e) => handleMobilePaste(e, index)}
+                  spellCheck={false}
+                  aria-label={`Line ${line.lineNumber}`}
+                  placeholder={
+                    index === 0 && rawLines.length === 1
+                      ? "e.g. 5 logos at 3000"
+                      : ""
+                  }
+                  className={`font-mono-nums min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-[var(--ink-muted)] ${
+                    line.kind === "comment"
+                      ? "font-medium text-[var(--ink-muted)]"
+                      : "text-[var(--ink-primary)]"
+                  }`}
+                />
+                {line.kind === "value" && (
+                  <button
+                    type="button"
+                    onClick={() => copyLineValue(line.lineNumber, line.displayValue)}
+                    title="Tap to copy result"
+                    className="font-mono-nums shrink-0 rounded-md bg-[var(--bg-canvas)] px-2 py-0.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-soft)]"
+                  >
+                    {copiedLine === line.lineNumber ? (
+                      <span className="text-[var(--positive)]">Copied</span>
+                    ) : (
+                      line.displayValue
+                    )}
+                  </button>
+                )}
+                {line.kind === "error" && (
+                  <span
+                    title={line.hint ?? "Could not evaluate line"}
+                    className="font-mono-nums shrink-0 text-xs text-[var(--ink-muted)] opacity-60"
+                  >
+                    —
+                  </span>
+                )}
+              </div>
+              {line.kind === "error" && line.hint && (
+                <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                  {line.hint}
+                </p>
+              )}
+            </div>
+          ))}
+          <div className="bg-[var(--bg-canvas)]/60 px-3.5 py-2">
+            <button
+              type="button"
+              onClick={addMobileLine}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-ink)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add line
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop (md+): Split Document Sheet + Live Answer Gutter */}
+        <div className="hidden md:grid md:grid-cols-[1fr_240px] md:divide-x md:divide-[var(--border-subtle)]">
           {/* Left: Editor */}
           <div className="relative bg-[var(--bg-surface)]">
             <textarea
@@ -120,7 +361,7 @@ export function SmartScratchpad({
               onChange={(e) => setText(e.target.value)}
               rows={lineCount}
               spellCheck={false}
-              placeholder={`Type notes or math here...\nitem = 100\nitem * 5 + 15%`}
+              placeholder={`Type notes or math here...\nwebsite design: 25000\n5 logos at 3000`}
               className="font-mono-nums block w-full resize-none bg-transparent px-6 py-5 text-sm leading-7 text-[var(--ink-primary)] outline-none placeholder:text-[var(--ink-muted)]"
             />
           </div>
@@ -153,7 +394,10 @@ export function SmartScratchpad({
                     </button>
                   )}
                   {line.kind === "error" && (
-                    <span className="font-mono-nums text-xs text-[var(--ink-muted)] opacity-50">
+                    <span
+                      title={line.hint ?? "Could not evaluate line"}
+                      className="font-mono-nums cursor-help text-xs text-[var(--ink-muted)] opacity-60"
+                    >
                       —
                     </span>
                   )}
@@ -168,9 +412,10 @@ export function SmartScratchpad({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px]">Click to insert:</span>
             {[
-              { code: "x = 120", label: "variable", insert: "item = 120" },
-              { code: "+ 20%", label: "markup", insert: "prev + 20%" },
-              { code: "split 4 ways", label: "divide", insert: "prev split 4 ways" },
+              { code: "item: 120", label: "label", insert: "item: 120" },
+              { code: "5 logos at 3000", label: "multiply", insert: "5 logos at 3000" },
+              { code: "+ 20% markup", label: "markup", insert: "prev + 20% markup" },
+              { code: "+ 30% margin", label: "margin", insert: "prev + 30% margin" },
               { code: "subtotal", label: "rollup", insert: "subtotal" },
               { code: "in USD", label: "convert", insert: "prev in USD" },
             ].map((chip) => (
@@ -237,23 +482,23 @@ export function SmartScratchpad({
                 },
                 {
                   title: "Natural word operators",
-                  example: "500 plus 250\n12 times 45\n1000 ÷ 4",
-                  note: "Use plus, minus, times, x, ×, or ÷ instead of symbols",
+                  example: "5 logos at 3000\n500 plus 250\n15000 minus 20% discount",
+                  note: "Use at, @, x, times, plus, minus, or ÷ for plain-English math",
                 },
                 {
                   title: "Math with plain words",
                   example: "12 items * 250\n2 staff * 4 hrs * 220",
-                  note: "Descriptive words around numbers are ignored automatically",
+                  note: "Unit words around operators are ignored automatically",
                 },
                 {
                   title: "Named values (variables)",
-                  example: "rate = 850\n6 hrs * rate",
-                  note: "Save a number with name = value and reuse it on any later line",
+                  example: "website design: 25000\nrate = 850\n6 hrs * rate",
+                  note: "Save a value with label: value or name = value and reuse it below",
                 },
                 {
-                  title: "Markup, tax & discounts",
-                  example: "5000 + 20%\n1200 - 15%",
-                  note: "Add (+ %) for markups/tax or subtract (- %) for discounts",
+                  title: "Markup, margin, tax & discounts",
+                  example: "5000 + 20% markup\n5000 + 45% margin\n15000 - 20% off",
+                  note: "+ % or + % markup adds on top of cost; + % margin computes true profit margin (cost ÷ (1 - %))",
                 },
                 {
                   title: "Percent of / on a number",

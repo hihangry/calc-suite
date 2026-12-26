@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CalcSuite — Logo Concepts Showcase</title>
+    <style>
+      :root {
+        --paper-canvas: #f7f8f9;
+        --paper-surface: #ffffff;
+        --paper-border: #e2e6eb;
+        --paper-ink: #0b0d10;
+        --paper-secondary: #424a53;
+        --paper-muted: #6e7781;
+
+        --obsidian-canvas: #090a0c;
+        --obsidian-surface: #111317;
+        --obsidian-border: #1f242d;
+        --obsidian-ink: #f5f7fa;
+        --obsidian-secondary: #b4bcc8;
+        --obsidian-muted: #7c8594;
+
+        --emerald-light: #059669;
+        --emerald-dark: #10b981;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background-color: var(--paper-canvas);
+        color: var(--paper-ink);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .page {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 48px 24px 72px;
+      }
+
+      .hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 28px;
+        border-bottom: 1px solid var(--paper-border);
+        margin-bottom: 36px;
+      }
+
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--emerald-light);
+        margin: 0 0 8px;
+      }
+
+      h1 {
+        font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+        font-size: clamp(28px, 3vw, 40px);
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+        margin: 0;
+      }
+
+      .subtitle {
+        color: var(--paper-secondary);
+        font-size: 15px;
+        max-width: 60ch;
+        margin: 10px 0 0;
+      }
+
+      .meta-pill {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: var(--paper-secondary);
+        background: var(--paper-surface);
+        border: 1px solid var(--paper-border);
+        border-radius: 999px;
+        padding: 6px 14px;
+        white-space: nowrap;
+      }
+
+      .concepts-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      @media (max-width: 980px) {
+        .concepts-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .concept-card {
+        background: var(--paper-surface);
+        border: 1px solid var(--paper-border);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .concept-header {
+        padding: 20px 22px 16px;
+        border-bottom: 1px solid var(--paper-border);
+      }
+
+      .concept-index {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--emerald-light);
+      }
+
+      .concept-title {
+        font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin: 4px 0 6px;
+      }
+
+      .concept-file {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: var(--paper-muted);
+        word-break: break-all;
+      }
+
+      .surface-pair {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .surface {
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .surface--light {
+        background: var(--paper-surface);
+        color: var(--paper-ink);
+        border-bottom: 1px solid var(--paper-border);
+      }
+
+      .surface--dark {
+        background: var(--obsidian-canvas);
+        color: var(--obsidian-ink);
+        border-bottom: 1px solid var(--obsidian-border);
+      }
+
+      .surface-label {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .surface--light .surface-label {
+        color: var(--paper-muted);
+      }
+
+      .surface--dark .surface-label {
+        color: var(--obsidian-muted);
+      }
+
+      .hero-stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 12px;
+        border-radius: 12px;
+      }
+
+      .surface--light .hero-stage {
+        background: var(--paper-canvas);
+        border: 1px solid var(--paper-border);
+      }
+
+      .surface--dark .hero-stage {
+        background: var(--obsidian-surface);
+        border: 1px solid var(--obsidian-border);
+      }
+
+      .scale-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 12px;
+      }
+
+      .surface--light .scale-row {
+        border-top: 1px solid var(--paper-border);
+      }
+
+      .surface--dark .scale-row {
+        border-top: 1px solid var(--obsidian-border);
+      }
+
+      .lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .lockup-text {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .lockup-name {
+        font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+
+      .lockup-sub {
+        font-size: 11px;
+        line-height: 1.2;
+      }
+
+      .surface--light .lockup-sub {
+        color: var(--paper-muted);
+      }
+
+      .surface--dark .lockup-sub {
+        color: var(--obsidian-muted);
+      }
+
+      .favicon-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+      }
+
+      .surface--light .favicon-badge {
+        background: var(--paper-canvas);
+        border: 1px solid var(--paper-border);
+        color: var(--paper-muted);
+      }
+
+      .surface--dark .favicon-badge {
+        background: var(--obsidian-surface);
+        border: 1px solid var(--obsidian-border);
+        color: var(--obsidian-muted);
+      }
+
+      .concept-notes {
+        padding: 20px 22px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex: 1;
+      }
+
+      .note-block h3 {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        margin: 0 0 4px;
+      }
+
+      .note-block p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--paper-secondary);
+        line-height: 1.5;
+      }
+
+      footer {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--paper-border);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--paper-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">CalcSuite Brand Identity</p>
+          <h1>Logo Concepts Showcase</h1>
+          <p class="subtitle">
+            Three standalone vector marks crafted for <strong>The Calm Ledger</strong> — evaluated at
+            16px favicon, 32px header lockup, and 96px hero scale across Light (<code>#ffffff</code>)
+            and Dark (<code>#090a0c</code>) surfaces.
+          </p>
+        </div>
+        <span class="meta-pill">viewBox="0 0 40 40" · Pure SVG · Light &amp; Dark Ready</span>
+      </header>
+
+      <section class="concepts-grid" aria-label="CalcSuite logo concepts">
+        <!-- Concept 1 -->
+        <article class="concept-card">
+          <div class="concept-header">
+            <span class="concept-index">Concept 01</span>
+            <h2 class="concept-title">The Calm Ledger Monogram</h2>
+            <div class="concept-file">calcsuite-logo-1-ledger-monogram.svg</div>
+          </div>
+
+          <div class="surface-pair">
+            <div class="surface surface--light">
+              <div class="surface-label">
+                <span>Light Surface</span>
+                <span>#ffffff / #f7f8f9</span>
+              </div>
+              <div class="hero-stage">
+                <img
+                  src="./calcsuite-logo-1-ledger-monogram.svg"
+                  alt="Concept 1: The Calm Ledger Monogram at 96px on light surface"
+                  width="96"
+                  height="96"
+                />
+              </div>
+              <div class="scale-row">
+                <div class="lockup">
+                  <img
+                    src="./calcsuite-logo-1-ledger-monogram.svg"
+                    alt=""
+                    width="32"
+                    height="32"
+                  />
+                  <span class="lockup-text">
+                    <span class="lockup-name">CalcSuite</span>
+                    <span class="lockup-sub">Financial Workbench</span>
+                  </span>
+                </div>
+                <span class="favicon-badge">
+                  <img
+                    src="./calcsuite-logo-1-ledger-monogram.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  16px
+                </span>
+              </div>
+            </div>
+
+            <div class="surface surface--dark">
+              <div class="surface-label">
+                <span>Dark Surface</span>
+                <span>#090a0c / #111317</span>
+              </div>
+              <div class="hero-stage">
+                <img
+                  src="./calcsuite-logo-1-ledger-monogram.svg"
+                  alt="Concept 1: The Calm Ledger Monogram at 96px on dark surface"
+                  width="96"
+                  height="96"
+                />
+              </div>
+              <div class="scale-row">
+                <div class="lockup">
+                  <img
+                    src="./calcsuite-logo-1-ledger-monogram.svg"
+                    alt=""
+                    width="32"
+                    height="32"
+                  />
+                  <span class="lockup-text">
+                    <span class="lockup-name">CalcSuite</span>
+                    <span class="lockup-sub">Financial Workbench</span>
+                  </span>
+                </div>
+                <span class="favicon-badge">
+                  <img
+                    src="./calcsuite-logo-1-ledger-monogram.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  16px
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="concept-notes">
+            <div class="note-block">
+              <h3>Rationale</h3>
+              <p>
+                An architectural <strong>C</strong>-frame housed inside a crisp obsidian ledger tile,
+                paired with a neutral entry line and a live emerald balance bar emerging cleanly from
+                the right opening.
+              </p>
+            </div>
+            <div class="note-block">
+              <h3>Best Use</h3>
+              <p>
+                App icon, browser favicon, and persistent sidebar anchor where instant monogram
+                recognition and strong containment matter at 16px–32px.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Concept 2 -->
+        <article class="concept-card">
+          <div class="concept-header">
+            <span class="concept-index">Concept 02</span>
+            <h2 class="concept-title">Precision Matrix</h2>
+            <div class="concept-file">calcsuite-logo-2-precision-grid.svg</div>
+          </div>
+
+          <div class="surface-pair">
+            <div class="surface surface--light">
+              <div class="surface-label">
+                <span>Light Surface</span>
+                <span>#ffffff / #f7f8f9</span>
+              </div>
+              <div class="hero-stage">
+                <img
+                  src="./calcsuite-logo-2-precision-grid.svg"
+                  alt="Concept 2: Precision Matrix at 96px on light surface"
+                  width="96"
+                  height="96"
+                />
+              </div>
+              <div class="scale-row">
+                <div class="lockup">
+                  <img
+                    src="./calcsuite-logo-2-precision-grid.svg"
+                    alt=""
+                    width="32"
+                    height="32"
+                  />
+                  <span class="lockup-text">
+                    <span class="lockup-name">CalcSuite</span>
+                    <span class="lockup-sub">Financial Workbench</span>
+                  </span>
+                </div>
+                <span class="favicon-badge">
+                  <img
+                    src="./calcsuite-logo-2-precision-grid.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  16px
+                </span>
+              </div>
+            </div>
+
+            <div class="surface surface--dark">
+              <div class="surface-label">
+                <span>Dark Surface</span>
+                <span>#090a0c / #111317</span>
+              </div>
+              <div class="hero-stage">
+                <img
+                  src="./calcsuite-logo-2-precision-grid.svg"
+                  alt="Concept 2: Precision Matrix at 96px on dark surface"
+                  width="96"
+                  height="96"
+                />
+              </div>
+              <div class="scale-row">
+                <div class="lockup">
+                  <img
+                    src="./calcsuite-logo-2-precision-grid.svg"
+                    alt=""
+                    width="32"
+                    height="32"
+                  />
+                  <span class="lockup-text">
+                    <span class="lockup-name">CalcSuite</span>
+                    <span class="lockup-sub">Financial Workbench</span>
+                  </span>
+                </div>
+                <span class="favicon-badge">
+                  <img
+                    src="./calcsuite-logo-2-precision-grid.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  16px
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="concept-notes">
+            <div class="note-block">
+              <h3>Rationale</h3>
+              <p>
+                A rotationally balanced 2×2 modular calculation matrix echoing CalcSuite's four
+                workbenches and split-view HeroLedger — anchored by an emerald result cell with a
+                crisp equals sign.
+              </p>
+            </div>
+            <div class="note-block">
+              <h3>Best Use</h3>
+              <p>
+                Product-led SaaS headers, documentation suites, and marketing bento layouts evoking
+                Linear and Vercel engineering craft.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Concept 3 -->
+        <article class="concept-card">
+          <div class="concept-header">
+            <span class="concept-index">Concept 03</span>
+            <h2 class="concept-title">Equilibrium Mark</h2>
+            <div class="concept-file">calcsuite-logo-3-balance-prism.svg</div>
+          </div>
+
+          <div class="surface-pair">
+            <div class="surface surface--light">
+              <div class="surface-label">
+                <span>Light Surface</span>
+                <span>#ffffff / #f7f8f9</span>
+              </div>
+              <div class="hero-stage">
+                <img
+                  src="./calcsuite-logo-3-balance-prism.svg"
+                  alt="Concept 3: Equilibrium Mark at 96px on light surface"
+                  width="96"
+                  height="96"
+                />
+              </div>
+              <div class="scale-row">
+                <div class="lockup">
+                  <img
+                    src="./calcsuite-logo-3-balance-prism.svg"
+                    alt=""
+                    width="32"
+                    height="32"
+                  />
+                  <span class="lockup-text">
+                    <span class="lockup-name">CalcSuite</span>
+                    <span class="lockup-sub">Financial Workbench</span>
+                  </span>
+                </div>
+                <span class="favicon-badge">
+                  <img
+                    src="./calcsuite-logo-3-balance-prism.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  16px
+                </span>
+              </div>
+            </div>
+
+            <div class="surface surface--dark">
+              <div class="surface-label">
+                <span>Dark Surface</span>
+                <span>#090a0c / #111317</span>
+              </div>
+              <div class="hero-stage">
+                <img
+                  src="./calcsuite-logo-3-balance-prism.svg"
+                  alt="Concept 3: Equilibrium Mark at 96px on dark surface"
+                  width="96"
+                  height="96"
+                />
+              </div>
+              <div class="scale-row">
+                <div class="lockup">
+                  <img
+                    src="./calcsuite-logo-3-balance-prism.svg"
+                    alt=""
+                    width="32"
+                    height="32"
+                  />
+                  <span class="lockup-text">
+                    <span class="lockup-name">CalcSuite</span>
+                    <span class="lockup-sub">Financial Workbench</span>
+                  </span>
+                </div>
+                <span class="favicon-badge">
+                  <img
+                    src="./calcsuite-logo-3-balance-prism.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  16px
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="concept-notes">
+            <div class="note-block">
+              <h3>Rationale</h3>
+              <p>
+                Opposing architectural prism chevrons frame a central equilibrium equals bar in
+                inverted neutral-emerald symmetry — symbolizing financial clarity, margin balance,
+                and live calculation.
+              </p>
+            </div>
+            <div class="note-block">
+              <h3>Best Use</h3>
+              <p>
+                Client-facing printable quotes, editorial hero lockups, and minimalist wordmarks
+                where an open, container-free geometric emblem shines.
+              </p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <footer>
+        <span>CalcSuite · Brand Identity Exploration (3 Variants)</span>
+        <span>All SVGs use integer coordinates on viewBox="0 0 40 40" with zero external dependencies.</span>
+      </footer>
+    </main>
+  </body>
+</html>

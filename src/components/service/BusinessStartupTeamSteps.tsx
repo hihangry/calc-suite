@@ -18,6 +18,7 @@ export function StartupEquipmentStep({
   onChangeStartingCapital,
   onChangeStartupCosts,
   onChangeEquipment,
+  onRecordUndo,
 }: {
   startingCapital: number;
   startupCosts: StartupCostItem[];
@@ -27,6 +28,7 @@ export function StartupEquipmentStep({
   onChangeStartingCapital: (value: number) => void;
   onChangeStartupCosts: (items: StartupCostItem[]) => void;
   onChangeEquipment: (items: EquipmentAsset[]) => void;
+  onRecordUndo?: (message: string) => void;
 }) {
   const symbol = CURRENCIES[currency].symbol;
 
@@ -49,6 +51,8 @@ export function StartupEquipmentStep({
   };
 
   const deleteStartupCost = (id: string) => {
+    const target = startupCosts.find((item) => item.id === id);
+    onRecordUndo?.(`Deleted "${target?.name.trim() || "startup cost"}"`);
     onChangeStartupCosts(startupCosts.filter((item) => item.id !== id));
   };
 
@@ -71,6 +75,8 @@ export function StartupEquipmentStep({
   };
 
   const deleteEquipment = (id: string) => {
+    const target = equipment.find((asset) => asset.id === id);
+    onRecordUndo?.(`Deleted "${target?.name.trim() || "equipment"}"`);
     onChangeEquipment(equipment.filter((asset) => asset.id !== id));
   };
 
@@ -78,10 +84,10 @@ export function StartupEquipmentStep({
   const reserve = Math.max(0, startingCapital - summary.totalCapitalRequired);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px]">
-      <div className="space-y-6">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-6">
+      <div className="min-w-0 space-y-6">
         {/* Card 1: Starting cash & One-time startup costs */}
-        <Card className="overflow-hidden">
+        <Card className="min-w-0 overflow-hidden">
           <div className="border-b border-[var(--border-subtle)] p-6">
             <div className="max-w-sm">
               <FieldLabel required hint="available before launch">
@@ -201,7 +207,7 @@ export function StartupEquipmentStep({
         </Card>
 
         {/* Card 2: Equipment & assets */}
-        <Card className="overflow-hidden">
+        <Card className="min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
             <div>
               <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -320,7 +326,7 @@ export function StartupEquipmentStep({
       </div>
 
       {/* Right sticky HeroLedger */}
-      <aside className="xl:sticky xl:top-8">
+      <aside className="min-w-0 xl:sticky xl:top-8">
         <HeroLedger
           label="Total capital required"
           value={formatMoney(summary.totalCapitalRequired, currency)}
@@ -359,11 +365,13 @@ export function TeamPayrollStep({
   summary,
   currency,
   onChange,
+  onRecordUndo,
 }: {
   employees: EmployeeRole[];
   summary: MonthlySummaryResult;
   currency: CurrencyCode;
   onChange: (employees: EmployeeRole[]) => void;
+  onRecordUndo?: (message: string) => void;
 }) {
   const symbol = CURRENCIES[currency].symbol;
 
@@ -385,6 +393,8 @@ export function TeamPayrollStep({
   };
 
   const deleteEmployee = (id: string) => {
+    const target = employees.find((emp) => emp.id === id);
+    onRecordUndo?.(`Deleted "${target?.role.trim() || "employee"}"`);
     onChange(employees.filter((emp) => emp.id !== id));
   };
 
@@ -402,15 +412,15 @@ export function TeamPayrollStep({
   const employerBurden = Math.max(0, summary.monthlyPayroll - baseMonthlyWages);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px]">
-      <Card className="overflow-hidden">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-6">
+      <Card className="min-w-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               Salaried &amp; fixed team ({employees.length})
             </h2>
             <p className="text-xs text-[var(--ink-muted)]">
-              Fixed monthly payroll is added to overhead. For per-job shift labor, add an hourly or shift rate in Cost library.
+              Fixed monthly payroll is added to overhead. For per-job shift labor, add an hourly or shift rate in Unit Costs.
             </p>
           </div>
           <button
@@ -532,7 +542,7 @@ export function TeamPayrollStep({
         </div>
       </Card>
 
-      <aside className="xl:sticky xl:top-8">
+      <aside className="min-w-0 xl:sticky xl:top-8">
         <HeroLedger
           label="Total monthly payroll"
           value={formatMoney(summary.monthlyPayroll, currency)}

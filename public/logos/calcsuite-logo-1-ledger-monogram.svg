@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" role="img" aria-labelledby="calcsuite-logo-1-title">
+  <title id="calcsuite-logo-1-title">CalcSuite — The Calm Ledger Monogram</title>
+  <!-- Architectural obsidian ledger frame with crisp rim for light & dark surfaces -->
+  <rect x="2" y="2" width="36" height="36" rx="10" fill="#0b0d10" />
+  <rect x="2.5" y="2.5" width="35" height="35" rx="9.5" stroke="#334155" stroke-width="1" />
+  <!-- Geometric architectural C-frame -->
+  <path
+    d="M27 12H15C12.7909 12 11 13.7909 11 16V24C11 26.2091 12.7909 28 15 28H27"
+    stroke="#f5f7fa"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Hairline ledger entry bar -->
+  <rect x="17" y="17" width="11" height="2" rx="1" fill="#94a3b8" />
+  <!-- Active emerald live-balance bar -->
+  <rect x="17" y="21" width="14" height="3" rx="1.5" fill="#10b981" />
+</svg>

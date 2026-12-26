@@ -1,7 +1,7 @@
 import {
   Briefcase,
-  Calculator,
   Check,
+  ChevronDown,
   ChevronUp,
   Compass,
   FileText,
@@ -27,6 +27,7 @@ import type {
   ThemeMode,
   WorkspaceMode,
 } from "../types/calculator";
+import { BrandLogo } from "./ui/BrandLogo";
 
 export interface SidebarSubItem {
   key: string;
@@ -47,8 +48,6 @@ interface AppHeaderProps {
   onRefreshRates: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
-  largeText: boolean;
-  onToggleLargeText: () => void;
   subItems?: SidebarSubItem[];
   activeSubItem?: string;
   onSubItemChange?: (key: string) => void;
@@ -75,8 +74,6 @@ export function AppHeader({
   onRefreshRates,
   theme,
   onToggleTheme,
-  largeText,
-  onToggleLargeText,
   subItems,
   activeSubItem,
   onSubItemChange,
@@ -98,6 +95,22 @@ export function AppHeader({
   }, [currency, compareCurrency]);
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     if (!currencyMenuOpen && !compareMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
       if (
@@ -113,8 +126,18 @@ export function AppHeader({
         setCompareMenuOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCurrencyMenuOpen(false);
+        setCompareMenuOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [currencyMenuOpen, compareMenuOpen]);
 
   const compareRate = getExchangeRate(currency, compareCurrency, rates);
@@ -126,27 +149,25 @@ export function AppHeader({
         : compareRate.toFixed(2);
 
   const railContent = (
-    <div className="flex h-full flex-col justify-between p-5">
-      <div className="space-y-7">
+    <div className="flex h-full flex-col justify-between overflow-y-auto p-5">
+      <div className="space-y-6">
         {/* Brand */}
         <div className="space-y-4 border-b border-[var(--border-subtle)] pb-5">
-          <div className="flex items-center justify-between px-2">
+          <div className="flex items-center justify-between gap-2 px-1">
             <button
               type="button"
               onClick={() => {
                 onSectionChange("home");
                 setMobileOpen(false);
               }}
-              className="flex items-center gap-3 text-left"
+              className="group flex min-h-11 items-center gap-3 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-[var(--bg-subtle)]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-xs">
-                <Calculator className="h-5 w-5" />
-              </div>
+              <BrandLogo variant={1} size={30} className="shrink-0" />
               <div>
-                <div className="font-display text-lg font-semibold tracking-tight text-[var(--ink-primary)]">
+                <div className="font-display text-[17px] font-semibold leading-tight tracking-tight text-[var(--ink-primary)]">
                   CalcSuite
                 </div>
-                <div className="text-xs leading-tight text-[var(--ink-muted)]">
+                <div className="text-[11px] font-medium tracking-[0.02em] text-[var(--ink-muted)]">
                   Financial Workbench
                 </div>
               </div>
@@ -156,9 +177,9 @@ export function AppHeader({
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close navigation"
-              className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] lg:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] lg:hidden"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -176,10 +197,10 @@ export function AppHeader({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onModeChange(m)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-9 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
                     active
                       ? "bg-[var(--accent)] text-white shadow-xs"
-                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]/70 hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   {m === "business" ? "Business" : "Freelancer"}
@@ -190,7 +211,10 @@ export function AppHeader({
         </div>
 
         {/* Primary Modules */}
-        <nav aria-label="Calculator modules" className="space-y-1.5">
+        <nav aria-label="Calculator modules" className="space-y-1">
+          <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+            Modules
+          </div>
           {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
             const active = section === key;
             const displayLabel =
@@ -208,37 +232,65 @@ export function AppHeader({
                     setMobileOpen(false);
                   }}
                   aria-current={active ? "page" : undefined}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[15px] font-medium transition-colors ${
+                  className={`group relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14.5px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
                     active
-                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)]"
-                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                      ? "border border-[var(--accent)]/15 bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)]"
+                      : "border border-transparent font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]/80 hover:text-[var(--ink-primary)]"
                   }`}
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" />
-                  <span>{displayLabel}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent)]"
+                    />
+                  )}
+                  <Icon
+                    aria-hidden="true"
+                    className={`h-[17px] w-[17px] shrink-0 transition-colors ${
+                      active
+                        ? "text-[var(--accent)]"
+                        : "text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
+                    }`}
+                  />
+                  <span className="truncate">{displayLabel}</span>
                 </button>
 
                 {/* Contextual Sub-steps nested cleanly under active module */}
                 {active && subItems && subItems.length > 0 && onSubItemChange && (
-                  <div className="mt-1.5 ml-4 space-y-1 border-l border-[var(--border-strong)] py-1 pl-3.5">
+                  <div
+                    role="group"
+                    aria-label={`${displayLabel} sections`}
+                    className="mt-1.5 mb-2 ml-4 space-y-0.5 border-l border-[var(--border-subtle)] py-0.5 pl-3"
+                  >
                     {subItems.map((sub) => {
                       const isSubActive = activeSubItem === sub.key;
                       return (
                         <button
                           key={sub.key}
                           type="button"
+                          aria-current={isSubActive ? "step" : undefined}
                           onClick={() => {
                             onSubItemChange(sub.key);
                             setMobileOpen(false);
                           }}
-                          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-colors ${
+                          className={`relative flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
                             isSubActive
-                              ? "bg-[var(--accent-soft)]/75 font-semibold text-[var(--accent-ink)]"
-                              : "font-medium text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                              ? "bg-[var(--accent-soft)]/80 font-semibold text-[var(--accent-ink)]"
+                              : "font-medium text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]/80 hover:text-[var(--ink-primary)]"
                           }`}
                         >
+                          {isSubActive && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1/2 -left-[13.5px] h-3.5 w-[2px] -translate-y-1/2 rounded-full bg-[var(--accent)]"
+                            />
+                          )}
                           {sub.prefix && (
-                            <span className="font-mono-nums text-xs opacity-70">
+                            <span
+                              className={`font-mono-nums text-[11px] ${
+                                isSubActive ? "text-[var(--accent)]" : "opacity-65"
+                              }`}
+                            >
                               {sub.prefix}
                             </span>
                           )}
@@ -255,7 +307,7 @@ export function AppHeader({
       </div>
 
       {/* Footer: Currency + Live FX Rate + Theme */}
-      <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+      <div className="mt-6 space-y-3 border-t border-[var(--border-subtle)] pt-4">
         <div className="flex items-center gap-2">
           <div ref={currencyMenuRef} className="relative flex-1">
             <button
@@ -263,10 +315,11 @@ export function AppHeader({
               aria-label="Currency"
               aria-expanded={currencyMenuOpen}
               onClick={() => setCurrencyMenuOpen((v) => !v)}
-              className="flex w-full items-center justify-between rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)]"
+              className="flex min-h-10 w-full items-center justify-between rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <span>{CURRENCIES[currency].label}</span>
               <ChevronUp
+                aria-hidden="true"
                 className={`h-4 w-4 text-[var(--ink-muted)] transition-transform ${
                   currencyMenuOpen ? "" : "rotate-180"
                 }`}
@@ -286,7 +339,7 @@ export function AppHeader({
                         onCurrencyChange(c.code);
                         setCurrencyMenuOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                      className={`flex min-h-9 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${
                         selected
                           ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)]"
                           : "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
@@ -294,7 +347,7 @@ export function AppHeader({
                     >
                       <span className="flex items-center gap-2">
                         {selected ? (
-                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         ) : (
                           <span className="h-3.5 w-3.5 shrink-0" />
                         )}
@@ -314,32 +367,22 @@ export function AppHeader({
 
           <button
             type="button"
-            onClick={onToggleLargeText}
-            aria-pressed={largeText}
-            aria-label={largeText ? "Switch to normal text size" : "Switch to larger text size"}
-            title={largeText ? "Large text on (click for normal)" : "Enlarge text for easier reading"}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
-              largeText
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-            }`}
-          >
-            A+
-          </button>
-
-          <button
-            type="button"
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            {theme === "light" ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
 
         <div className="flex items-center justify-between gap-1 px-1 text-xs text-[var(--ink-muted)]">
           <div ref={compareMenuRef} className="relative flex items-center gap-1.5">
             <span
+              aria-hidden="true"
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                 rateSource === "live" ? "bg-[var(--accent)]" : "bg-[var(--ink-muted)]"
               }`}
@@ -350,7 +393,7 @@ export function AppHeader({
               onClick={() => setCompareMenuOpen((v) => !v)}
               aria-label="Choose comparison currency"
               title="Pick currency to compare against"
-              className="font-mono-nums inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)]"
+              className="font-mono-nums inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
             >
               <span>
                 {CURRENCIES[compareCurrency].symbol}
@@ -375,7 +418,7 @@ export function AppHeader({
                         setCompareCurrency(c.code);
                         setCompareMenuOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition-colors ${
+                      className={`flex min-h-8 w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition-colors ${
                         selected
                           ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)]"
                           : "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
@@ -397,10 +440,24 @@ export function AppHeader({
             onClick={onRefreshRates}
             title={rateSource === "live" ? "Live FX rate (click to refresh)" : "Reference rate (click to fetch live)"}
             aria-label="Refresh exchange rates"
-            className="rounded p-1 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
           >
-            <RefreshCw className={`h-3 w-3 ${isRefreshingRates ? "animate-spin" : ""}`} />
+            <RefreshCw
+              aria-hidden="true"
+              className={`h-3 w-3 ${isRefreshingRates ? "animate-spin" : ""}`}
+            />
           </button>
+        </div>
+
+        <div
+          className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-[var(--ink-muted)]"
+          title="Your entries are automatically saved in this browser"
+        >
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--positive)]"
+          />
+          <span>Saved on this device</span>
         </div>
       </div>
     </div>
@@ -409,82 +466,90 @@ export function AppHeader({
   return (
     <>
       {/* Mobile Top Bar */}
-      <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-rail)]/95 px-4 backdrop-blur-xs lg:hidden">
-        <div className="flex items-center gap-2.5">
+      <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-rail)]/95 px-3 backdrop-blur-sm lg:hidden">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+            aria-expanded={mobileOpen}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            <Menu className="h-4 w-4" />
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => onSectionChange("home")}
-            className="flex items-center gap-2"
+            className="flex h-10 items-center gap-2 rounded-xl px-2 transition-colors hover:bg-[var(--bg-subtle)]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent)] text-white">
-              <Calculator className="h-3.5 w-3.5" />
-            </div>
+            <BrandLogo variant={1} size={26} className="shrink-0" />
             <span className="font-display text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
               CalcSuite
             </span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <select
-            aria-label="Currency"
-            value={currency}
-            onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
-            className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium text-[var(--ink-primary)]"
-          >
-            {CURRENCY_LIST.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={onToggleLargeText}
-            aria-pressed={largeText}
-            aria-label={largeText ? "Switch to normal text size" : "Switch to larger text size"}
-            className={`flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold ${
-              largeText
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]"
-            }`}
-          >
-            A+
-          </button>
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex h-10 items-center">
+            <select
+              aria-label="Currency"
+              value={currency}
+              onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
+              className="h-10 appearance-none rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] py-0 pr-7 pl-3 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              {CURRENCY_LIST.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-[var(--ink-muted)]"
+            />
+          </div>
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            {theme === "light" ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
       </header>
 
       {/* Mobile Slide-Over Drawer */}
       {mobileOpen && (
-        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Workspace navigation"
+          className="no-print fixed inset-0 z-50 flex lg:hidden"
+        >
           <div
-            className="fixed inset-0 bg-stone-950/45 backdrop-blur-[1px]"
+            aria-hidden="true"
+            className="fixed inset-0 bg-stone-950/50 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 h-full w-72 border-r border-[var(--border-subtle)] bg-[var(--bg-rail)] shadow-xl">
+          <aside
+            aria-label="Workspace navigation"
+            className="relative z-10 h-full w-72 max-w-[85vw] border-r border-[var(--border-subtle)] bg-[var(--bg-rail)] shadow-2xl"
+          >
             {railContent}
           </aside>
         </div>
       )}
 
       {/* Desktop Persistent Left Rail */}
-      <aside className="no-print hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-72 lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-rail)]">
+      <aside
+        aria-label="Workspace navigation"
+        className="no-print hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-72 lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-rail)]"
+      >
         {railContent}
       </aside>
     </>

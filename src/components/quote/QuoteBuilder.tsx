@@ -33,7 +33,31 @@ function defaultDates() {
   };
 }
 
-function createInitialQuote(currency: CurrencyCode): ClientQuote {
+const BUSINESS_DEFAULT_NOTES =
+  "Reservation deposit secures your event date. Remaining balance due 3 days prior to the event.";
+
+const FREELANCE_DEFAULT_NOTES =
+  "Deposit secures project kickoff. Remaining balance due upon milestone completion. Retainer hours renew monthly; additional work is billed at the overage rate.";
+
+const QUOTE_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+function formatQuoteDate(isoDate: string): string {
+  if (!isoDate) return "—";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return QUOTE_DATE_FORMATTER.format(date);
+}
+
+function createInitialQuote(
+  currency: CurrencyCode,
+  mode: WorkspaceMode = "business"
+): ClientQuote {
   const { issueDate, validUntil } = defaultDates();
   return {
     businessName: "",
@@ -46,13 +70,10 @@ function createInitialQuote(currency: CurrencyCode): ClientQuote {
     discountPercent: 0,
     taxPercent: 0,
     depositPercent: 50,
-    notes: "Reservation deposit secures your event date. Remaining balance due 3 days prior to the event.",
+    notes: mode === "freelancer" ? FREELANCE_DEFAULT_NOTES : BUSINESS_DEFAULT_NOTES,
     items: [],
   };
 }
-
-const FREELANCE_DEFAULT_NOTES =
-  "Deposit secures project kickoff. Remaining balance due upon milestone completion. Retainer hours renew monthly; additional work is billed at the overage rate.";
 
 function buildFreelancerQuoteItems(state: FreelancerState): QuoteLineItem[] {
   const res = calculateFreelancerWorkbench(state);
@@ -90,18 +111,36 @@ export function QuoteBuilder({
   freelancerState?: FreelancerState;
   autoImportToken?: number;
 }) {
-  const [quote, setQuote] = useLocalStorage<ClientQuote>(
-    "calcsuite:quote:v1",
-    createInitialQuote(currency)
+  const [businessQuote, setBusinessQuote] = useLocalStorage<ClientQuote>(
+    "calcsuite:quote:business:v1",
+    createInitialQuote(currency, "business")
   );
+  const [freelancerQuote, setFreelancerQuote] = useLocalStorage<ClientQuote>(
+    "calcsuite:quote:freelancer:v1",
+    createInitialQuote(currency, "freelancer")
+  );
+  const quote = mode === "freelancer" ? freelancerQuote : businessQuote;
+  const setQuote = mode === "freelancer" ? setFreelancerQuote : setBusinessQuote;
+
   const [copiedLink, setCopiedLink] = useState(false);
+  const [touched, setTouched] = useState<{
+    businessName?: boolean;
+    quoteNumber?: boolean;
+    clientName?: boolean;
+  }>({});
+  const [showValidation, setShowValidation] = useState(false);
+
+  useEffect(() => {
+    setTouched({});
+    setShowValidation(false);
+  }, [mode]);
 
   useEffect(() => {
     if (autoImportToken <= 0) return;
     if (mode === "freelancer") {
       if (!freelancerState) return;
       const items = buildFreelancerQuoteItems(freelancerState);
-      setQuote((prev) => ({
+      setFreelancerQuote((prev) => ({
         ...prev,
         currency,
         depositPercent: freelancerState.depositPercent,
@@ -122,17 +161,17 @@ export function QuoteBuilder({
         unitPrice: Math.round(calc?.finalPrice ?? 0),
       };
     });
-    setQuote((prev) => ({
+    setBusinessQuote((prev) => ({
       ...prev,
       currency,
       businessName: serviceState.profile.businessName || prev.businessName,
+      notes: prev.notes === FREELANCE_DEFAULT_NOTES ? BUSINESS_DEFAULT_NOTES : prev.notes,
       items: items.length > 0 ? items : prev.items,
     }));
   }, [autoImportToken]);
 
   useEffect(() => {
-    if (quote.currency === currency) return;
-    setQuote((prev) => {
+    const convertQuoteCurrency = (prev: ClientQuote): ClientQuote => {
       if (prev.currency === currency) return prev;
       return {
         ...prev,
@@ -142,8 +181,21 @@ export function QuoteBuilder({
           unitPrice: convertAmount(item.unitPrice, prev.currency, currency, rates),
         })),
       };
-    });
-  }, [currency, quote.currency, rates, setQuote]);
+    };
+    if (businessQuote.currency !== currency) {
+      setBusinessQuote(convertQuoteCurrency);
+    }
+    if (freelancerQuote.currency !== currency) {
+      setFreelancerQuote(convertQuoteCurrency);
+    }
+  }, [
+    currency,
+    businessQuote.currency,
+    freelancerQuote.currency,
+    rates,
+    setBusinessQuote,
+    setFreelancerQuote,
+  ]);
 
   const activeQuote = useMemo(() => ({ ...quote, currency }), [quote, currency]);
   const totals = useMemo(() => calculateQuoteTotals(activeQuote), [activeQuote]);
@@ -172,9 +224,13 @@ export function QuoteBuilder({
         unitPrice: Math.round(calc?.finalPrice ?? 0),
       };
     });
-    setQuote({
+    setBusinessQuote({
       ...activeQuote,
       businessName: serviceState.profile.businessName || activeQuote.businessName,
+      notes:
+        activeQuote.notes === FREELANCE_DEFAULT_NOTES
+          ? BUSINESS_DEFAULT_NOTES
+          : activeQuote.notes,
       items: items.length > 0 ? items : activeQuote.items,
     });
   };
@@ -210,6 +266,7 @@ export function QuoteBuilder({
   };
 
   const copyShareableLink = async () => {
+    setShowValidation(true);
     const encoded = encodeQuoteToHash(activeQuote);
     const url = `${window.location.origin}${window.location.pathname}?quote=${encoded}`;
     try {
@@ -221,6 +278,18 @@ export function QuoteBuilder({
       window.history.replaceState(null, "", `?quote=${encoded}`);
     }
   };
+
+  const handlePrint = () => {
+    setShowValidation(true);
+    window.print();
+  };
+
+  const isBusinessNameInvalid =
+    (touched.businessName || showValidation) && !activeQuote.businessName.trim();
+  const isQuoteNumberInvalid =
+    (touched.quoteNumber || showValidation) && !activeQuote.quoteNumber.trim();
+  const isClientNameInvalid =
+    (touched.clientName || showValidation) && !activeQuote.clientName.trim();
 
   return (
     <div className="space-y-6">
@@ -235,94 +304,102 @@ export function QuoteBuilder({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {mode === "freelancer"
-            ? freelancerState && (
-                <button
-                  type="button"
-                  onClick={importFromFreelancer}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
-                >
-                  <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-                  Pull from Freelancer
-                </button>
-              )
-            : serviceState && (
-                <button
-                  type="button"
-                  onClick={importFromServices}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
-                >
-                  <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-                  Pull from Services
-                </button>
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === "freelancer"
+              ? freelancerState && (
+                  <button
+                    type="button"
+                    onClick={importFromFreelancer}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                    Pull from Freelancer
+                  </button>
+                )
+              : serviceState && (
+                  <button
+                    type="button"
+                    onClick={importFromServices}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                    Pull from Services
+                  </button>
+                )}
+            <button
+              type="button"
+              onClick={copyShareableLink}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+            >
+              {copiedLink ? (
+                <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
+              ) : (
+                <Link2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
               )}
-          <button
-            type="button"
-            onClick={copyShareableLink}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
-          >
-            {copiedLink ? (
-              <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
-            ) : (
-              <Link2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-            )}
-            {copiedLink ? "Link copied" : "Copy shareable link"}
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Print / Save PDF
-          </button>
+              {copiedLink ? "Link copied" : "Copy shareable link"}
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Print / Save PDF
+            </button>
+          </div>
+          <p className="text-[11px] text-[var(--ink-muted)]">
+            Tip: In the print window, choose &apos;Save as PDF&apos; to send via Messenger or email.
+          </p>
         </div>
       </div>
 
       {/* Split Editor + Live Proposal Preview */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Editor */}
-        <Card className="no-print space-y-4 p-5 lg:col-span-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <FieldLabel required>Business name</FieldLabel>
+        <Card className="no-print space-y-4 p-5 lg:col-span-6 xl:col-span-5">
+          <div className="min-w-0">
+            <FieldLabel required>Business name</FieldLabel>
+            <Input
+              required
+              invalid={isBusinessNameInvalid}
+              placeholder="Enter business name"
+              value={activeQuote.businessName}
+              onBlur={() => setTouched((prev) => ({ ...prev, businessName: true }))}
+              onChange={(e) => setQuote({ ...activeQuote, businessName: e.target.value })}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_136px]">
+            <div className="min-w-0">
+              <FieldLabel>Email or phone</FieldLabel>
               <Input
-                required
-                invalid={!activeQuote.businessName.trim()}
-                placeholder="Enter business name"
-                value={activeQuote.businessName}
-                onChange={(e) => setQuote({ ...activeQuote, businessName: e.target.value })}
+                placeholder="Enter email or phone number"
+                value={activeQuote.businessContact}
+                onChange={(e) => setQuote({ ...activeQuote, businessContact: e.target.value })}
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <FieldLabel required>Quote #</FieldLabel>
               <Input
                 required
-                invalid={!activeQuote.quoteNumber.trim()}
+                invalid={isQuoteNumberInvalid}
                 placeholder="QT-001"
                 value={activeQuote.quoteNumber}
+                onBlur={() => setTouched((prev) => ({ ...prev, quoteNumber: true }))}
                 onChange={(e) => setQuote({ ...activeQuote, quoteNumber: e.target.value })}
               />
             </div>
           </div>
 
-          <div>
-            <FieldLabel>Email or phone</FieldLabel>
-            <Input
-              placeholder="Enter email or phone number"
-              value={activeQuote.businessContact}
-              onChange={(e) => setQuote({ ...activeQuote, businessContact: e.target.value })}
-            />
-          </div>
-
-          <div>
+          <div className="min-w-0">
             <FieldLabel required>Client name</FieldLabel>
             <Input
               required
-              invalid={!activeQuote.clientName.trim()}
+              invalid={isClientNameInvalid}
               placeholder="Enter client name"
               value={activeQuote.clientName}
+              onBlur={() => setTouched((prev) => ({ ...prev, clientName: true }))}
               onChange={(e) => setQuote({ ...activeQuote, clientName: e.target.value })}
             />
           </div>
@@ -414,12 +491,13 @@ export function QuoteBuilder({
                     value={item.title}
                     onChange={(e) => updateItem(item.id, { title: e.target.value })}
                     placeholder="Service or item name"
+                    className="min-w-0 flex-1"
                   />
                   <button
                     type="button"
                     onClick={() => removeItem(item.id)}
                     aria-label="Delete item"
-                    className="rounded p-1.5 text-neutral-400 hover:text-rose-500"
+                    className="shrink-0 rounded p-1.5 text-neutral-400 hover:text-rose-500"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -428,7 +506,7 @@ export function QuoteBuilder({
                   value={item.description}
                   onChange={(e) => updateItem(item.id, { description: e.target.value })}
                   placeholder="Short description (optional)"
-                  className="text-xs"
+                  className="min-w-0 text-sm"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Input
@@ -466,7 +544,7 @@ export function QuoteBuilder({
         </Card>
 
         {/* Right: Print-Ready Proposal Sheet */}
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-6 xl:col-span-7">
           <QuoteDocumentSheet quote={activeQuote} totals={totals} />
         </div>
       </div>
@@ -504,19 +582,19 @@ export function QuoteDocumentSheet({
       </div>
 
       {/* Meta */}
-      <div className="mt-6 grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
-        <div className="sm:col-span-2">
+      <div className="mt-6 flex flex-wrap items-start justify-between gap-4 text-xs">
+        <div className="min-w-0 flex-1">
           <div className="font-medium uppercase tracking-wider text-neutral-400">Prepared for</div>
           <div className="mt-1 text-sm font-semibold">{quote.clientName || "Valued Client"}</div>
         </div>
-        <div className="space-y-1 sm:text-right">
-          <div>
+        <div className="shrink-0 space-y-1 sm:text-right">
+          <div className="whitespace-nowrap">
             <span className="text-neutral-400">Issued: </span>
-            <span className="font-mono-nums font-medium">{quote.issueDate}</span>
+            <span className="font-medium">{formatQuoteDate(quote.issueDate)}</span>
           </div>
-          <div>
+          <div className="whitespace-nowrap">
             <span className="text-neutral-400">Valid until: </span>
-            <span className="font-mono-nums font-medium">{quote.validUntil}</span>
+            <span className="font-medium">{formatQuoteDate(quote.validUntil)}</span>
           </div>
         </div>
       </div>

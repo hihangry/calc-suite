@@ -1,5 +1,5 @@
-import { ArrowRight, Briefcase, Clock, Eraser, RotateCcw } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowRight, Briefcase, Clock, Eraser, RotateCcw, Undo2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_FREELANCER_STATE,
   EMPTY_FREELANCER_STATE,
@@ -27,14 +27,14 @@ const TABS: {
     key: "rate",
     label: "Hourly & Day Rates",
     subtitle:
-      "Reverse-engineer your minimum hourly and day rate from take-home pay, taxes, and billable hours.",
+      "Calculate your minimum hourly and day rate from take-home pay, taxes, and paid client hours.",
     icon: Clock,
   },
   {
     key: "projects",
     label: "Projects & Retainers",
     subtitle:
-      "Price fixed-scope projects with revision cushions and recurring monthly client retainers.",
+      "Price flat-rate projects with a revision cushion and recurring monthly client retainers.",
     icon: Briefcase,
   },
 ];
@@ -62,16 +62,50 @@ export function FreelancerWorkspace({
   const activeMeta = TABS.find((t) => t.key === activeTab) ?? TABS[0];
 
   const res = useMemo(() => calculateFreelancerWorkbench(state), [state]);
+  const [undoSnapshot, setUndoSnapshot] = useState<FreelancerState | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current !== null) {
+        window.clearTimeout(undoTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearUndoToast = () => {
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setUndoSnapshot(null);
+  };
 
   const patch = (partial: Partial<FreelancerState>) => {
     onStateChange({ ...state, ...partial });
   };
 
   const handleStartBlank = () => {
+    const snapshot = { ...state };
     onStateChange({ ...EMPTY_FREELANCER_STATE });
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+    }
+    setUndoSnapshot(snapshot);
+    undoTimerRef.current = window.setTimeout(() => {
+      setUndoSnapshot(null);
+      undoTimerRef.current = null;
+    }, 5000);
+  };
+
+  const handleUndoBlank = () => {
+    if (!undoSnapshot) return;
+    onStateChange(undoSnapshot);
+    clearUndoToast();
   };
 
   const handleResetDefaults = () => {
+    clearUndoToast();
     onStateChange(
       convertFreelancerState(DEFAULT_FREELANCER_STATE, "PHP", currency, rates)
     );
@@ -133,8 +167,8 @@ export function FreelancerWorkspace({
       {activeTab === "rate" && (
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px]">
           <Card className="space-y-5 p-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
+            <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
                 <FieldLabel required>Monthly take-home pay</FieldLabel>
                 <Input
                   type="number"
@@ -151,8 +185,8 @@ export function FreelancerWorkspace({
                   }
                 />
               </div>
-              <div>
-                <FieldLabel hint="apps, gear, workspace">
+              <div className="min-w-0">
+                <FieldLabel hint="apps & gear">
                   Monthly expenses
                 </FieldLabel>
                 <Input
@@ -195,7 +229,7 @@ export function FreelancerWorkspace({
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
                 <RangeSlider
-                  label="Paid client time %"
+                  label="Paid client hours %"
                   hint="vs. admin & sales"
                   valueDisplay={`${state.billableUtilizationPercent}%`}
                   min={20}
@@ -253,7 +287,7 @@ export function FreelancerWorkspace({
             <HeroLedger
               label="Minimum hourly rate"
               value={formatMoney(res.hourlyRate, currency)}
-              subtext={`${Math.round(res.billableHoursPerYear).toLocaleString()} billable hrs/yr (${res.billableHoursPerWeek.toFixed(1)} hrs/wk)`}
+              subtext={`${Math.round(res.billableHoursPerYear).toLocaleString()} paid client hrs/yr (${res.billableHoursPerWeek.toFixed(1)} hrs/wk)`}
               tone="positive"
               rows={[
                 {
@@ -422,6 +456,32 @@ export function FreelancerWorkspace({
               }
             />
           </aside>
+        </div>
+      )}
+
+      {undoSnapshot && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-5 bottom-5 z-50 flex items-center gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--ink-primary)] shadow-lg"
+        >
+          <span className="font-medium">Cleared freelancer rates &amp; projects.</span>
+          <button
+            type="button"
+            onClick={handleUndoBlank}
+            className="inline-flex items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 py-1 font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+            Undo
+          </button>
+          <button
+            type="button"
+            onClick={clearUndoToast}
+            aria-label="Dismiss"
+            className="rounded p-1 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
     </div>

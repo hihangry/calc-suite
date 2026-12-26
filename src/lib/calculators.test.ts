@@ -22,7 +22,7 @@ import {
   encodeQuoteToHash,
   type ClientQuote,
 } from "./quoteShare";
-import { evaluateScratchpad } from "./scratchpadEngine";
+import { evaluateScratchpad, SCRATCHPAD_PRESETS } from "./scratchpadEngine";
 import { calculateServiceSummary } from "./serviceMath";
 
 describe("Service Pricing math", () => {
@@ -193,10 +193,91 @@ describe("Smart Scratchpad engine", () => {
     const lines = evaluateScratchpad(script, "PHP");
     expect(lines[1].numericValue).toBe(100);
     expect(lines[2].numericValue).toBe(5120);
-    expect(lines[3].numericValue).toBeCloseTo(6144, 2);
-    expect(lines[4].numericValue).toBeCloseTo(1536, 2);
+    // True 20% profit margin: 5120 / (1 - 0.20) = 6400
+    expect(lines[3].numericValue).toBeCloseTo(6400, 2);
+    expect(lines[4].numericValue).toBeCloseTo(1600, 2);
     expect(lines[5].numericValue).toBeCloseTo(100, 1);
     expect(lines[5].currency).toBe("USD");
+  });
+
+  it("handles natural English multiplication and never silently concatenates numbers", () => {
+    const script = [
+      "5 logos at 3000",
+      "5 items @ 3000",
+      "3 hours at 850",
+      "5 logos 3000",
+      "2 dogs and 3 cats",
+    ].join("\n");
+
+    const lines = evaluateScratchpad(script, "PHP");
+    expect(lines[0].kind).toBe("value");
+    expect(lines[0].numericValue).toBe(15000);
+    expect(lines[1].kind).toBe("value");
+    expect(lines[1].numericValue).toBe(15000);
+    expect(lines[2].kind).toBe("value");
+    expect(lines[2].numericValue).toBe(2550);
+
+    // Unknown words between numbers must return error with hint, NEVER 53000 or 23
+    expect(lines[3].kind).toBe("error");
+    expect(lines[3].numericValue).toBeUndefined();
+    expect(lines[3].hint).toBeTruthy();
+    expect(lines[4].kind).toBe("error");
+    expect(lines[4].numericValue).toBeUndefined();
+    expect(lines[4].hint).toBeTruthy();
+  });
+
+  it("handles percentage discounts and taxes with trailing words", () => {
+    const script = [
+      "15000 minus 20% discount",
+      "15000 - 20% off",
+      "10000 + 12% tax",
+      "10000 plus 15% tip",
+    ].join("\n");
+
+    const lines = evaluateScratchpad(script, "PHP");
+    expect(lines[0].numericValue).toBeCloseTo(12000, 2);
+    expect(lines[1].numericValue).toBeCloseTo(12000, 2);
+    expect(lines[2].numericValue).toBeCloseTo(11200, 2);
+    expect(lines[3].numericValue).toBeCloseTo(11500, 2);
+  });
+
+  it("supports colon label assignments and reuses them as variables", () => {
+    const script = [
+      "website design: 25000",
+      "logo package: 5 logos at 3000",
+      "website design + logo package",
+    ].join("\n");
+
+    const lines = evaluateScratchpad(script, "PHP");
+    expect(lines[0].kind).toBe("value");
+    expect(lines[0].numericValue).toBe(25000);
+    expect(lines[1].kind).toBe("value");
+    expect(lines[1].numericValue).toBe(15000);
+    expect(lines[2].kind).toBe("value");
+    expect(lines[2].numericValue).toBe(40000);
+  });
+
+  it("excludes referenced unit-rate variables from subtotal in Freelance Website Sprint", () => {
+    const preset = SCRATCHPAD_PRESETS.find((p) => p.id === "freelance-sprint");
+    expect(preset).toBeDefined();
+
+    const lines = evaluateScratchpad(preset!.content, "PHP");
+    const subtotalLine = lines.find((l) => l.raw.trim().toLowerCase() === "subtotal");
+    expect(subtotalLine).toBeDefined();
+    // design (10,200) + frontend (20,400) + qa_deploy (5,100) = 35,700 (excludes hourly_rate = 850)
+    expect(subtotalLine!.numericValue).toBeCloseTo(35700, 2);
+  });
+
+  it("distinguishes true profit margin from markup", () => {
+    const script = [
+      "cost = 10000",
+      "with_markup = cost + 45% markup",
+      "with_margin = cost + 45% margin",
+    ].join("\n");
+
+    const lines = evaluateScratchpad(script, "PHP");
+    expect(lines[1].numericValue).toBeCloseTo(14500, 2);
+    expect(lines[2].numericValue).toBeCloseTo(10000 / (1 - 0.45), 2);
   });
 });
 

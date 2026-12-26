@@ -27,8 +27,8 @@ export function BusinessPayStep({
 }) {
   const symbol = CURRENCIES[currency].symbol;
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_340px]">
-      <Card className="p-6 space-y-5">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:gap-6">
+      <Card className="min-w-0 p-6 space-y-5">
         <div>
           <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
             Business profile &amp; owner salary
@@ -121,7 +121,7 @@ export function BusinessPayStep({
         )}
       </Card>
 
-      <aside className="xl:sticky xl:top-8">
+      <aside className="min-w-0 xl:sticky xl:top-8">
         <HeroLedger
           label="Fixed monthly costs"
           value={formatMoney(summary.totalFixedOverhead, currency)}
@@ -145,10 +145,12 @@ export function CostLibraryStep({
   items,
   currency,
   onChange,
+  onRecordUndo,
 }: {
   items: CostLibraryItem[];
   currency: CurrencyCode;
   onChange: (items: CostLibraryItem[]) => void;
+  onRecordUndo?: (message: string) => void;
 }) {
   const symbol = CURRENCIES[currency].symbol;
 
@@ -170,11 +172,13 @@ export function CostLibraryStep({
   };
 
   const deleteItem = (id: string) => {
+    const target = items.find((item) => item.id === id);
+    onRecordUndo?.(`Deleted "${target?.name.trim() || "cost item"}"`);
     onChange(items.filter((item) => item.id !== id));
   };
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
         <div>
           <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -271,11 +275,13 @@ export function MonthlyBillsStep({
   summary,
   currency,
   onChange,
+  onRecordUndo,
 }: {
   bills: MonthlyBill[];
   summary: MonthlySummaryResult;
   currency: CurrencyCode;
   onChange: (bills: MonthlyBill[]) => void;
+  onRecordUndo?: (message: string) => void;
 }) {
   const symbol = CURRENCIES[currency].symbol;
 
@@ -291,14 +297,16 @@ export function MonthlyBillsStep({
   };
 
   const deleteBill = (id: string) => {
+    const target = bills.find((b) => b.id === id);
+    onRecordUndo?.(`Deleted "${target?.name.trim() || "monthly bill"}"`);
     onChange(bills.filter((b) => b.id !== id));
   };
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_340px]">
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
-          <div>
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_340px] 2xl:gap-6">
+      <Card className="min-w-0 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               Fixed monthly bills ({bills.length})
             </h2>
@@ -309,75 +317,88 @@ export function MonthlyBillsStep({
           <button
             type="button"
             onClick={addBill}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add bill
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs font-medium text-[var(--ink-muted)]">
-                <th className="px-6 py-3">Expense name</th>
-                <th className="w-36 px-3 py-3">Category</th>
-                <th className="w-40 px-3 py-3">Monthly amount</th>
-                <th className="w-12 px-3 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
-              {bills.map((bill) => (
-                <tr key={bill.id} className="hover:bg-[var(--bg-canvas)]/60">
-                  <td className="px-6 py-2.5">
-                    <Input
-                      required
-                      invalid={!bill.name.trim()}
-                      placeholder="Enter bill description"
-                      value={bill.name}
-                      onChange={(e) => updateBill(bill.id, { name: e.target.value })}
-                    />
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <Input
-                      placeholder="Category"
-                      value={bill.category}
-                      onChange={(e) => updateBill(bill.id, { category: e.target.value })}
-                    />
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <Input
-                      type="number"
-                      required
-                      min={0}
-                      prefix={symbol}
-                      placeholder="0"
-                      value={bill.amount}
-                      onChange={(e) =>
-                        updateBill(bill.id, {
-                          amount: Math.max(0, Number(e.target.value) || 0),
-                        })
-                      }
-                    />
-                  </td>
-                  <td className="px-3 py-2.5 text-center">
-                    <button
-                      type="button"
-                      onClick={() => deleteBill(bill.id)}
-                      aria-label="Delete bill"
-                      className="rounded-md p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--negative)]"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-2.5 text-xs font-medium text-[var(--ink-muted)] sm:grid sm:grid-cols-[minmax(190px,1fr)_120px_130px_36px] sm:gap-2.5">
+          <div>Expense name</div>
+          <div>Category</div>
+          <div>Monthly amount</div>
+          <div />
+        </div>
+
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {bills.length === 0 ? (
+            <div className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+              No monthly bills added yet. Click &ldquo;Add bill&rdquo; to include rent, utilities, or subscriptions.
+            </div>
+          ) : (
+            bills.map((bill) => (
+              <div
+                key={bill.id}
+                className="grid grid-cols-1 gap-2.5 px-4 py-3 transition-colors hover:bg-[var(--bg-canvas)]/60 sm:grid-cols-[minmax(190px,1fr)_120px_130px_36px] sm:items-center sm:px-5"
+              >
+                <div className="min-w-0">
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--ink-muted)] sm:hidden">
+                    Expense name
+                  </label>
+                  <Input
+                    required
+                    invalid={!bill.name.trim()}
+                    placeholder="Enter bill description"
+                    value={bill.name}
+                    onChange={(e) => updateBill(bill.id, { name: e.target.value })}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--ink-muted)] sm:hidden">
+                    Category
+                  </label>
+                  <Input
+                    placeholder="Category"
+                    value={bill.category}
+                    onChange={(e) => updateBill(bill.id, { category: e.target.value })}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--ink-muted)] sm:hidden">
+                    Monthly amount
+                  </label>
+                  <Input
+                    type="number"
+                    required
+                    min={0}
+                    prefix={symbol}
+                    placeholder="0"
+                    value={bill.amount}
+                    onChange={(e) =>
+                      updateBill(bill.id, {
+                        amount: Math.max(0, Number(e.target.value) || 0),
+                      })
+                    }
+                  />
+                </div>
+                <div className="flex justify-end sm:justify-center">
+                  <button
+                    type="button"
+                    onClick={() => deleteBill(bill.id)}
+                    aria-label={`Delete ${bill.name || "bill"}`}
+                    className="rounded-md p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--negative)]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </Card>
 
-      <aside className="xl:sticky xl:top-8">
+      <aside className="min-w-0 xl:sticky xl:top-8">
         <HeroLedger
           label="Fixed cost per booking"
           value={formatMoney(summary.overheadPerBooking, currency)}
@@ -488,11 +509,11 @@ export function PricesMonthStep({
   ];
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-6">
       {/* Left: Per-service table */}
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
-          <div>
+      <Card className="min-w-0 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-4 sm:px-5">
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               Service price sheet
             </h2>
@@ -503,7 +524,7 @@ export function PricesMonthStep({
           <button
             type="button"
             onClick={copyPriceList}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
@@ -515,15 +536,15 @@ export function PricesMonthStep({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-[13px]">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs font-medium text-[var(--ink-muted)]">
-                <th className="px-6 py-3">Service</th>
-                <th className="px-3 py-3 text-right">Qty/mo</th>
-                <th className="px-3 py-3 text-right">Break-even</th>
-                <th className="px-3 py-3 text-right">Price</th>
-                <th className="px-3 py-3 text-right">Profit / unit</th>
-                <th className="px-6 py-3 text-right">Monthly rev</th>
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-medium text-[var(--ink-muted)]">
+                <th className="py-2.5 pl-4 pr-2">Service</th>
+                <th className="whitespace-nowrap px-2 py-2.5 text-right">Qty/mo</th>
+                <th className="whitespace-nowrap px-2 py-2.5 text-right">Break-even</th>
+                <th className="whitespace-nowrap px-2 py-2.5 text-right">Price</th>
+                <th className="whitespace-nowrap px-2 py-2.5 text-right">Profit / unit</th>
+                <th className="whitespace-nowrap py-2.5 pl-2 pr-4 text-right">Monthly rev</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -532,20 +553,20 @@ export function PricesMonthStep({
                 if (!res) return null;
                 return (
                   <tr key={svc.id} className="hover:bg-[var(--bg-canvas)]/60">
-                    <td className="px-6 py-3 font-medium text-[var(--ink-primary)]">
+                    <td className="min-w-[110px] py-2.5 pl-4 pr-2 font-medium text-[var(--ink-primary)]">
                       {svc.name}
                     </td>
-                    <td className="font-mono-nums px-3 py-3 text-right text-[var(--ink-secondary)]">
+                    <td className="font-mono-nums whitespace-nowrap px-2 py-2.5 text-right text-[var(--ink-secondary)]">
                       {svc.bookingsPerMonth}
                     </td>
-                    <td className="font-mono-nums px-3 py-3 text-right text-[var(--ink-secondary)]">
+                    <td className="font-mono-nums whitespace-nowrap px-2 py-2.5 text-right text-[var(--ink-secondary)]">
                       {formatMoney(res.breakEvenPrice, currency)}
                     </td>
-                    <td className="font-mono-nums px-3 py-3 text-right font-semibold text-[var(--ink-primary)]">
+                    <td className="font-mono-nums whitespace-nowrap px-2 py-2.5 text-right font-semibold text-[var(--ink-primary)]">
                       {formatMoney(res.finalPrice, currency)}
                     </td>
                     <td
-                      className={`font-mono-nums px-3 py-3 text-right font-medium ${
+                      className={`font-mono-nums whitespace-nowrap px-2 py-2.5 text-right font-medium ${
                         res.profitPerUnit >= 0
                           ? "text-[var(--positive)]"
                           : "text-[var(--negative)]"
@@ -553,7 +574,7 @@ export function PricesMonthStep({
                     >
                       {formatMoney(res.profitPerUnit, currency)}
                     </td>
-                    <td className="font-mono-nums px-6 py-3 text-right font-medium text-[var(--ink-primary)]">
+                    <td className="font-mono-nums whitespace-nowrap py-2.5 pl-2 pr-4 text-right font-medium text-[var(--ink-primary)]">
                       {formatMoney(res.monthlyRevenue, currency)}
                     </td>
                   </tr>
@@ -565,7 +586,7 @@ export function PricesMonthStep({
       </Card>
 
       {/* Right: Sticky Monthly P&L Ledger */}
-      <aside className="xl:sticky xl:top-8">
+      <aside className="min-w-0 xl:sticky xl:top-8">
         <HeroLedger
           label="Net monthly profit"
           value={formatMoney(summary.netMonthlyProfit, currency)}
@@ -602,7 +623,7 @@ export function PricesMonthStep({
                 <div style={{ width: `${profitPct}%` }} className="bg-emerald-500" />
               )}
             </div>
-            <div className="mt-2 flex justify-between text-[11px] text-[var(--ink-muted)] tabular-nums">
+            <div className="mt-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-[11px] text-[var(--ink-muted)] tabular-nums">
               <span>Direct {directPct.toFixed(0)}%</span>
               <span>Overhead {overheadPct.toFixed(0)}%</span>
               <span>Profit {Math.max(0, summary.overallMarginPercent).toFixed(0)}%</span>

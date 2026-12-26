@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none" role="img" aria-labelledby="calcsuite-logo-2-title">
+  <title id="calcsuite-logo-2-title">CalcSuite — Precision Matrix</title>
+  <!-- Top-left primary input cell -->
+  <rect x="3" y="3" width="20" height="15" rx="4" fill="#1e242c" stroke="#475569" stroke-width="1" />
+  <rect x="7" y="9.5" width="10" height="2" rx="1" fill="#64748b" />
+  <!-- Top-right modular parameter cell -->
+  <rect x="26" y="3" width="11" height="15" rx="4" fill="#1e242c" stroke="#475569" stroke-width="1" />
+  <!-- Bottom-left modular parameter cell -->
+  <rect x="3" y="21" width="11" height="16" rx="4" fill="#1e242c" stroke="#475569" stroke-width="1" />
+  <!-- Bottom-right emerald HeroLedger anchor cell -->
+  <rect x="17" y="21" width="20" height="16" rx="4" fill="#059669" stroke="#10b981" stroke-width="1" />
+  <!-- Live equilibrium equals mark -->
+  <rect x="23" y="26" width="8" height="2" rx="1" fill="#ffffff" />
+  <rect x="23" y="30" width="8" height="2" rx="1" fill="#ffffff" />
+</svg>

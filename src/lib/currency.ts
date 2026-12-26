@@ -17,6 +17,38 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
 
 export const CURRENCY_LIST: CurrencyConfig[] = Object.values(CURRENCIES);
 
+export function detectDefaultCurrency(): CurrencyCode {
+  if (typeof window === "undefined") return "USD";
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (tz.includes("Manila")) return "PHP";
+    if (tz.includes("Tokyo")) return "JPY";
+    if (tz.includes("Singapore")) return "SGD";
+    if (tz.includes("London")) return "GBP";
+    if (tz.startsWith("Australia/")) return "AUD";
+    if (
+      tz.startsWith("Europe/") &&
+      !tz.includes("London")
+    ) {
+      return "EUR";
+    }
+    if (tz.startsWith("America/")) return "USD";
+
+    const lang = (navigator.language || "").toUpperCase();
+    if (lang.includes("-PH")) return "PHP";
+    if (lang.includes("-GB")) return "GBP";
+    if (lang.includes("-JP")) return "JPY";
+    if (lang.includes("-SG")) return "SGD";
+    if (lang.includes("-AU")) return "AUD";
+    if (lang.includes("-DE") || lang.includes("-FR") || lang.includes("-ES") || lang.includes("-IT")) {
+      return "EUR";
+    }
+  } catch {
+    // Fallback to USD
+  }
+  return "USD";
+}
+
 export type ExchangeRates = Record<CurrencyCode, number>;
 
 // Fallback reference rates relative to 1 USD (used immediately before live rates load or offline)

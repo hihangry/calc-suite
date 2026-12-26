@@ -22,6 +22,7 @@ interface ServicesStepProps {
   onChange: (services: ServicePackage[]) => void;
   onGoToSummary: () => void;
   onOpenQuote?: () => void;
+  onRecordUndo?: (message: string) => void;
 }
 
 const CHARGED_PER_OPTIONS = ["event", "hour", "session", "day", "project", "unit"];
@@ -35,6 +36,7 @@ export function ServicesStep({
   onChange,
   onGoToSummary,
   onOpenQuote,
+  onRecordUndo,
 }: ServicesStepProps) {
   const [selectedId, setSelectedId] = useState<string>(
     services[1]?.id ?? services[0]?.id ?? ""
@@ -77,6 +79,8 @@ export function ServicesStep({
   };
 
   const deleteService = (id: string) => {
+    const target = services.find((s) => s.id === id);
+    onRecordUndo?.(`Deleted "${target?.name.trim() || "service"}"`);
     const remaining = services.filter((s) => s.id !== id);
     onChange(remaining);
     if (activeService?.id === id) {
@@ -106,6 +110,9 @@ export function ServicesStep({
   };
 
   const removeCostLine = (svc: ServicePackage, lineId: string) => {
+    const line = svc.costLines.find((l) => l.id === lineId);
+    const itemName = line ? costMap.get(line.costItemId)?.name : undefined;
+    onRecordUndo?.(`Removed "${itemName || "cost line"}"`);
     updateService(svc.id, {
       costLines: svc.costLines.filter((l) => l.id !== lineId),
     });
@@ -141,7 +148,7 @@ export function ServicesStep({
   const profitShare = Math.max(0, 100 - directShare - overheadShare);
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Service Package Switcher Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -194,11 +201,11 @@ export function ServicesStep({
       </div>
 
       {/* Split-View Workbench: Left Recipe & Inputs | Right Sticky Live Ledger */}
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-6">
         {/* Left: Calm Document Form + Inline Cost Table */}
-        <Card className="divide-y divide-[var(--border-subtle)]">
+        <Card className="min-w-0 divide-y divide-[var(--border-subtle)]">
           {/* Active Service Header Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 bg-[var(--bg-canvas)]/50">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-[var(--bg-canvas)]/50 sm:px-6">
             <div className="min-w-0">
               <span className="text-xs font-medium text-[var(--ink-muted)]">
                 Editing service
@@ -215,7 +222,7 @@ export function ServicesStep({
           </div>
 
           {/* Core Drivers */}
-          <div className="p-6 space-y-5">
+          <div className="p-5 space-y-5 sm:p-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
               <div className="sm:col-span-6">
                 <FieldLabel required>Service name</FieldLabel>
@@ -392,9 +399,9 @@ export function ServicesStep({
           </div>
 
           {/* Direct Costs Table */}
-          <div className="p-6">
+          <div className="p-5 sm:p-6">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                   Direct costs per {activeService.chargedPer}
                 </h2>
@@ -414,22 +421,22 @@ export function ServicesStep({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] text-left text-sm">
+              <table className="w-full min-w-[440px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-xs font-medium text-[var(--ink-muted)]">
-                    <th className="py-2.5 pr-3">Cost item</th>
-                    <th className="w-24 px-2 py-2.5">Qty</th>
-                    {isAdvanced && <th className="w-28 px-2 py-2.5">Times / portions</th>}
-                    <th className="w-28 px-2 py-2.5 text-right">Line cost</th>
-                    <th className="w-9 py-2.5" />
+                    <th className="py-2.5 pr-2">Cost item</th>
+                    <th className="w-20 px-1.5 py-2.5">Qty</th>
+                    {isAdvanced && <th className="w-24 px-1.5 py-2.5">Times / portions</th>}
+                    <th className="w-24 px-1.5 py-2.5 text-right">Line cost</th>
+                    <th className="w-8 py-2.5" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {activeService.costLines.map((line) => {
-                    const lineTotal = calculateLineCost(line, costMap, isAdvanced);
+                    const lineTotal = calculateLineCost(line, costMap, true);
                     return (
                       <tr key={line.id}>
-                        <td className="py-2.5 pr-3">
+                        <td className="py-2.5 pr-2">
                           <Select
                             value={line.costItemId}
                             onChange={(e) =>
@@ -445,7 +452,7 @@ export function ServicesStep({
                             ))}
                           </Select>
                         </td>
-                        <td className="px-2 py-2.5">
+                        <td className="px-1.5 py-2.5">
                           <Input
                             type="number"
                             min={0}
@@ -459,7 +466,7 @@ export function ServicesStep({
                           />
                         </td>
                         {isAdvanced && (
-                          <td className="px-2 py-2.5">
+                          <td className="px-1.5 py-2.5">
                             <Input
                               type="number"
                               min={0}
@@ -473,8 +480,13 @@ export function ServicesStep({
                             />
                           </td>
                         )}
-                        <td className="font-mono-nums px-2 py-2.5 text-right font-medium text-[var(--ink-primary)]">
+                        <td className="font-mono-nums whitespace-nowrap px-1.5 py-2.5 text-right font-medium text-[var(--ink-primary)]">
                           {formatMoney(lineTotal, currency)}
+                          {!isAdvanced && line.multiplier !== 1 && (
+                            <span className="block text-[11px] font-normal text-[var(--ink-muted)]">
+                              ×{line.multiplier}
+                            </span>
+                          )}
                         </td>
                         <td className="py-2.5 text-right">
                           <button
@@ -511,7 +523,7 @@ export function ServicesStep({
         </Card>
 
         {/* Right: Sticky Live-Summary Ledger */}
-        <aside className="xl:sticky xl:top-8">
+        <aside className="min-w-0 xl:sticky xl:top-8">
           <HeroLedger
             label={
               activeService.pricingMode === "custom"
@@ -594,7 +606,7 @@ export function ServicesStep({
                   />
                 )}
               </div>
-              <div className="mt-2 flex justify-between text-[11px] text-[var(--ink-muted)] tabular-nums">
+              <div className="mt-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-[11px] text-[var(--ink-muted)] tabular-nums">
                 <span>Direct {directShare.toFixed(0)}%</span>
                 <span>Overhead {overheadShare.toFixed(0)}%</span>
                 <span>Profit {Math.max(0, marginPct).toFixed(0)}%</span>
